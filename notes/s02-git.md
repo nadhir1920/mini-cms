@@ -55,6 +55,7 @@ Le fichier `.gitignore` permet d'exclure certains fichiers et dossiers du suivi 
 - Créer des commits avec des messages clairs.
 - Vérifier l'historique avant de publier.
 - Ne pas réécrire l'historique après le premier push, sauf consigne explicite.
+
 ## 6. Historique depuis lab-01
 
 Nombre de commits depuis lab-01 : 6

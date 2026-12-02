@@ -18,10 +18,10 @@ class PageController extends Controller
                 ->latest('published_at')
                 ->take(3)
                 ->get(),
-            'categories' => Category::withCount(['posts' => fn (Builder $query) => $query->published()])
+            'categories' => Category::withCount(['posts' => fn (Builder $query) => $query->where('is_published', true)->whereNotNull('published_at')])
                 ->orderBy('name')
                 ->get(),
-            'tags' => Tag::withCount(['posts' => fn (Builder $query) => $query->published()])
+            'tags' => Tag::withCount(['posts' => fn (Builder $query) => $query->where('is_published', true)->whereNotNull('published_at')])
                 ->orderByDesc('posts_count')
                 ->orderBy('name')
                 ->get()

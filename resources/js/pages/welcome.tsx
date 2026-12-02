@@ -3,7 +3,7 @@ import { dashboard, login } from '@/routes';
 import { register } from '@/routes';
 
 export default function Welcome() {
-   const auth = usePage().props.auth ?? { user: null };
+    const auth = usePage().props.auth ?? { user: null };
 
     return (
         <>
