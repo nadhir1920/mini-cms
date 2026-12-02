@@ -1,58 +1,100 @@
-﻿## État actuel (tag lab-08)
+﻿# Mini-CMS
 
-- `GET /api/categories` et `GET /api/categories/{category}`, avec le nombre d'articles publiés de chaque catégorie.
-- `GET /api/posts?category=<slug>&tag=<slug>` : filtres par catégorie et par tag, comparaison exacte, slug inconnu refusé (422).
-- `POST /api/login` renvoie un jeton Sanctum ; `POST /api/logout` le révoque.
-- `POST`, `PUT/PATCH` et `DELETE /api/posts` protégés par `auth:sanctum`, avec les mêmes Form Requests et la même `PostPolicy` que le site (401, 403 et 422 en JSON).
-- Tests Pest `ApiReadTest` et `ApiWriteTest`.
+## Description
 
-## Routes disponibles
+Mini-CMS est une application web et une API REST construite avec **Laravel 13**, **Blade**, **Tailwind CSS**, **SQLite** et **Laravel Sanctum** dans le cadre de l'atelier _Framework Côté Serveur_. Elle permet de publier, classer (catégories et tags), gérer et exposer des articles via une interface web authentifiée par session et une API JSON protégée par jetons Bearer.
 
-| Méthode   | URI                                 | Nom                        | Action                             |
-| --------- | ----------------------------------- | -------------------------- | ---------------------------------- |
-| GET       | `/`                                 | `home`                     | `PageController@home`              |
-| GET       | `/a-propos`                         | `about`                    | `PageController@about`             |
-| GET       | `/heure`                            | `time`                     | `PageController@time`              |
-| GET       | `/posts`                            | `posts.index`              | `PostController@index`             |
-| GET       | `/posts/archive/{year}`             | `posts.archive`            | `PostController@archive`           |
-| GET       | `/posts/categorie/{category:slug}`  | `posts.category`           | `PostController@byCategory`        |
-| GET       | `/posts/tag/{tag:slug}`             | `posts.tag`                | `PostController@byTag`             |
-| GET       | `/inscription`                      | `register`                 | `RegisterController@create`        |
-| POST      | `/inscription`                      | `register.store`           | `RegisterController@store`         |
-| GET       | `/connexion`                        | `login`                    | `LoginController@create`           |
-| POST      | `/connexion`                        | `login.store`              | `LoginController@store`            |
-| POST      | `/deconnexion`                      | `logout`                   | `LoginController@destroy`          |
-| GET       | `/mes-articles`                     | `my-posts`                 | `PostController@myPosts`           |
-| GET       | `/posts/create`                     | `posts.create`             | `PostController@create`            |
-| POST      | `/posts`                            | `posts.store`              | `PostController@store`             |
-| GET       | `/posts/{post}`                     | `posts.show`               | `PostController@show`              |
-| GET       | `/posts/{post}/edit`                | `posts.edit`               | `PostController@edit`              |
-| PUT       | `/posts/{post}`                     | `posts.update`             | `PostController@update`            |
-| DELETE    | `/posts/{post}`                     | `posts.destroy`            | `PostController@destroy`           |
-| PATCH     | `/posts/{post}/publication`         | `posts.publication`        | `PostController@togglePublication` |
-| GET       | `/admin/categories`                 | `admin.categories.index`   | `CategoryController@index`         |
-| GET       | `/admin/categories/create`          | `admin.categories.create`  | `CategoryController@create`        |
-| POST      | `/admin/categories`                 | `admin.categories.store`   | `CategoryController@store`         |
-| GET       | `/admin/categories/{category}/edit` | `admin.categories.edit`    | `CategoryController@edit`          |
-| PUT       | `/admin/categories/{category}`      | `admin.categories.update`  | `CategoryController@update`        |
-| DELETE    | `/admin/categories/{category}`      | `admin.categories.destroy` | `CategoryController@destroy`       |
-| GET       | `/admin/tags`                       | `admin.tags.index`         | `TagController@index`              |
-| GET       | `/admin/tags/create`                | `admin.tags.create`        | `TagController@create`             |
-| POST      | `/admin/tags`                       | `admin.tags.store`         | `TagController@store`              |
-| GET       | `/admin/tags/{tag}/edit`            | `admin.tags.edit`          | `TagController@edit`               |
-| PUT       | `/admin/tags/{tag}`                 | `admin.tags.update`        | `TagController@update`             |
-| DELETE    | `/admin/tags/{tag}`                 | `admin.tags.destroy`       | `TagController@destroy`            |
-| GET       | `/admin/utilisateurs`               | `admin.users.index`        | `UserController@index`             |
-| PATCH     | `/admin/utilisateurs/{user}/role`   | `admin.users.role`         | `UserController@updateRole`        |
-| GET       | `/api/posts`                        | `api.posts.index`          | `Api\PostController@index`         |
-| GET       | `/api/posts/{post}`                 | `api.posts.show`           | `Api\PostController@show`          |
-| GET       | `/api/categories`                   | `api.categories.index`     | `Api\CategoryController@index`     |
-| GET       | `/api/categories/{category}`        | `api.categories.show`      | `Api\CategoryController@show`      |
-| POST      | `/api/login`                        | `api.login`                | `Api\AuthController@login`         |
-| POST      | `/api/logout`                       | `api.logout`               | `Api\AuthController@logout`        |
-| POST      | `/api/posts`                        | `api.posts.store`          | `Api\PostController@store`         |
-| PUT/PATCH | `/api/posts/{post}`                 | `api.posts.update`         | `Api\PostController@update`        |
-| DELETE    | `/api/posts/{post}`                 | `api.posts.destroy`        | `Api\PostController@destroy`       |
+## Fonctionnalités
+
+- **Site public & articles** : page d'accueil avec les derniers articles publiés, filtrage par archive, catégorie ou tag, pagination, pages d'erreur personnalisées (404, 503).
+- **Authentification manuelle & rôles** : inscription, connexion (« Se souvenir de moi »), déconnexion avec régénération et invalidation de session, rôles `author` et `admin`, page « Mes articles » (`/mes-articles`).
+- **Back-office administrateur (`/admin`)** : gestion complète des catégories, des tags et des rôles utilisateurs, protégée par le middleware `admin` (`EnsureUserIsAdmin`), les Gates (`manage-categories`, `manage-tags`, `Gate::before`) et les Form Requests avec messages en français.
+- **Autorisations fines (`PostPolicy`)** : un auteur ne peut modifier, dépublier, supprimer ou consulter en brouillon que ses propres articles ; l'administrateur accède à tous les articles.
+- **API REST JSON (`/api`)** : lecture publique paginée avec filtres (`?category=`, `?tag=`, `?per_page=`), endpoints `/api/categories` et `/api/tags` avec comptage des articles publiés, authentification par jetons Sanctum (`/api/login`, `/api/logout`) et écritures protégées réutilisant `StorePostRequest`, `UpdatePostRequest` et `PostPolicy`.
+- **Tests automatisés Pest** : 94 tests couvrant le site web, les autorisations, les pages d'erreur, la lecture et l'écriture de l'API.
+
+## Installation
+
+### Bash
+
+```bash
+git clone https://github.com/nadhir1920/mini-cms.git
+cd mini-cms
+composer install
+npm install
+npm run build
+cp .env.example .env
+php artisan key:generate
+php artisan migrate:fresh --seed
+php artisan test
+```
+
+### PowerShell
+
+```powershell
+git clone https://github.com/nadhir1920/mini-cms.git
+cd mini-cms
+composer install
+npm install
+npm run build
+copy .env.example .env
+php artisan key:generate
+php artisan migrate:fresh --seed
+php artisan test
+```
+
+## Comptes de test
+
+Le seeder (`DatabaseSeeder`) crée un administrateur et deux auteurs (mot de passe commun : `password`) :
+
+| Rôle                     | E-mail                                                         | Mot de passe |
+| ------------------------ | -------------------------------------------------------------- | ------------ |
+| Administrateur (`admin`) | `admin@example.com`                                            | `password`   |
+| Auteur (`author`)        | Deux comptes générés par `UserFactory` (visibles dans `users`) | `password`   |
+
+## API
+
+### Endpoints
+
+| Méthode   | URI                          | Nom                    | Accès                       | Action                              |
+| --------- | ---------------------------- | ---------------------- | --------------------------- | ----------------------------------- |
+| POST      | `/api/login`                 | `api.login`            | Public                      | `Api\AuthController@login`          |
+| POST      | `/api/logout`                | `api.logout`           | `auth:sanctum`              | `Api\AuthController@logout`         |
+| GET       | `/api/user`                  | —                      | `auth:sanctum`              | Profil de l'utilisateur authentifié |
+| GET       | `/api/posts`                 | `api.posts.index`      | Public                      | `Api\PostController@index`          |
+| GET       | `/api/posts/{post}`          | `api.posts.show`       | Public (`PostPolicy::view`) | `Api\PostController@show`           |
+| POST      | `/api/posts`                 | `api.posts.store`      | `auth:sanctum`              | `Api\PostController@store`          |
+| PUT/PATCH | `/api/posts/{post}`          | `api.posts.update`     | `auth:sanctum`              | `Api\PostController@update`         |
+| DELETE    | `/api/posts/{post}`          | `api.posts.destroy`    | `auth:sanctum`              | `Api\PostController@destroy`        |
+| GET       | `/api/categories`            | `api.categories.index` | Public                      | `Api\CategoryController@index`      |
+| GET       | `/api/categories/{category}` | `api.categories.show`  | Public                      | `Api\CategoryController@show`       |
+| GET       | `/api/tags`                  | `api.tags.index`       | Public                      | `Api\TagController@index`           |
+| GET       | `/api/tags/{tag}`            | `api.tags.show`        | Public                      | `Api\TagController@show`            |
+
+### Authentification par jeton
+
+1. Envoyer `POST /api/login` avec `Accept: application/json` et un corps JSON `{ "email": "admin@example.com", "password": "password" }`.
+2. L'API répond `201 Created` avec `{ "token": "...", "token_type": "Bearer" }`.
+3. Ajouter l'en-tête `Authorization: Bearer VOTRE_JETON` et `Accept: application/json` sur chaque requête protégée (`/api/posts` en écriture, `/api/logout`, `/api/user`).
+4. `POST /api/logout` supprime uniquement le jeton courant (`204 No Content`).
+
+### Codes d'erreur
+
+| Code                  | Signification                                                         |
+| --------------------- | --------------------------------------------------------------------- |
+| `200` / `201` / `204` | Succès (lecture / création / suppression ou déconnexion)              |
+| `401`                 | Jeton absent, invalide ou révoqué (`{"message": "Unauthenticated."}`) |
+| `403`                 | Utilisateur authentifié mais non autorisé par `PostPolicy`            |
+| `404`                 | Ressource introuvable ou brouillon inaccessible                       |
+| `422`                 | Données ou paramètres invalides (`errors` détaillés en français)      |
+
+### Exemple curl.exe
+
+```bash
+curl.exe -X POST -H "Accept: application/json" -H "Authorization: Bearer VOTRE_JETON" http://localhost:8000/api/logout
+```
+
+## Captures d'écran
 
 ### Session 08
 
@@ -96,19 +138,16 @@
 
 ![Postman : PUT sur l'article d'un autre auteur, réponse 403](screenshots/s14-postman-403.png)
 
-## Comparaison avec le starter kit Livewire
+## Choix d'architecture
 
-| Critère                   | Mini-CMS (authentification manuelle)                                                                                        | Starter kit Livewire                                                                                                           |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Routes d'authentification | `routes/web.php` (`/inscription`, `/connexion`, `/deconnexion`)                                                             | Enregistrées par Fortify depuis son paquet ; absentes de `routes/web.php`                                                      |
-| Inscription               | `app/Http/Controllers/Auth/RegisterController.php` et `resources/views/auth/register.blade.php`                             | `app/Actions/Fortify/CreateNewUser.php` (`Validator::make`, `User::create`) et `resources/views/pages/auth/register.blade.php` |
-| Connexion                 | `app/Http/Controllers/Auth/LoginController.php` (`Auth::attempt`, `regenerate()`) et `resources/views/auth/login.blade.php` | Contrôleur de Fortify et `resources/views/pages/auth/login.blade.php`                                                          |
-| Déconnexion               | `app/Http/Controllers/Auth/LoginController.php` (`destroy` : `logout`, `invalidate`, `regenerateToken`)                     | Route `logout` de Fortify et `app/Livewire/Actions/Logout.php`                                                                 |
-| Limitation des tentatives | Aucune                                                                                                                      | 5 tentatives par minute par e-mail et adresse IP (`app/Providers/FortifyServiceProvider.php`)                                  |
-| Mot de passe oublié       | Absent                                                                                                                      | `Features::resetPasswords()` dans `config/fortify.php`                                                                         |
-| Vérification de l'e-mail  | Absente                                                                                                                     | `Features::emailVerification()`, `MustVerifyEmail` sur `User`, middleware `verified` sur `/dashboard`                          |
-| Double authentification   | Absente                                                                                                                     | `Features::twoFactorAuthentication()` et `Features::passkeys()`                                                                |
-| Rôles et autorisations    | Colonne `role`, `EnsureUserIsAdmin`, Gates (`manage-categories`, `manage-tags`), `PostPolicy`                               | Aucun : à écrire soi-même (rôles, Gates, Policies, middleware)                                                                 |
-| Tests                     | `AuthTest`, `AuthorizationTest`, `AdminAccessTest`, `PostVisibilityTest` (Pest)                                             | 10 fichiers dans `tests/Feature` (`Auth`, `Settings`, `Dashboard`)                                                             |
+### Pourquoi les écritures de l'API passent par PostPolicy
 
-Ce que je garderais du kit dans un vrai projet : je conserverais la limitation des tentatives de connexion, la réinitialisation du mot de passe, la vérification d'e-mail et la double authentification déjà sécurisées par Fortify. En revanche, j'écrirais toujours moi-même les rôles, les middlewares, les Gates et les Policies, car aucun starter kit ne connaît les règles métier d'autorisation de l'application.
+Une seule règle centralisée dans `PostPolicy` décide qui peut voir, créer, modifier ou supprimer un article, aussi bien pour les formulaires web que pour l'API JSON. Si une règle métier évolue, elle est mise à jour à un seul endroit et les deux points d'entrée restent cohérents : l'API ne peut jamais devenir un raccourci permettant de contourner les autorisations du site.
+
+### Pourquoi preventLazyLoading est activé
+
+En développement, `Model::preventLazyLoading(! app()->isProduction())` détecte immédiatement les accès à des relations non chargées dans une boucle (problème N+1, où 20 articles déclencheraient 20 requêtes SQL supplémentaires). Transformer cet oubli silencieux en erreur explicite oblige à utiliser `with()` ou `withCount()` dans les contrôleurs et `whenLoaded()` / `whenCounted()` dans les Resources, tout en restant désactivé en production pour ne pas interrompre le service.
+
+### Pourquoi l'API utilise des jetons et non la session
+
+Le groupe de routes `api` est sans état (_stateless_) : il ne démarre pas de session et n'utilise ni cookie ni protection CSRF, contrairement au site web. Un client non-navigateur (application mobile, script `curl.exe`, Postman) prouve son identité à chaque requête via un jeton Sanctum dans l'en-tête `Authorization: Bearer`, qui peut être révoqué individuellement par `/api/logout` sans affecter les autres appareils connectés.
