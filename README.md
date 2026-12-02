@@ -1,11 +1,10 @@
-﻿## État actuel (tag lab-06b)
+﻿## État actuel (tag lab-07)
 
-- Middleware `admin` (`App\Http\Middleware\EnsureUserIsAdmin`) sur tout `/admin` : un auteur reçoit 403 « Réservé aux administrateurs. ».
-- Gate `manage-tags`, comme `manage-categories` : contrôleur, Form Requests et menu.
-- Brouillons protégés : `PostPolicy::view` et le scope `visibleTo` ; un brouillon n'est visible que par son auteur et les administrateurs.
-- Gestion des rôles (`/admin/utilisateurs`) et `Gate::before` pour les administrateurs (sans contourner l'interdiction de modifier son propre rôle).
-- Tests d'autorisation : `AdminAccessTest` (7 tests), `PostVisibilityTest` (5 tests) et `UserRoleTest` (2 tests), en plus des fichiers de la session 11.
-- Comparaison écrite avec le starter kit Livewire (section ci-dessous).
+- API JSON en lecture seule, installée avec `php artisan install:api` (Sanctum installé ; les jetons arrivent en session 14).
+- `GET /api/posts` : articles publiés, paginés (`?per_page=` de 1 à 50, 5 par défaut), avec auteur, catégorie et tags (sans `body`).
+- `GET /api/posts/{post}` : un article publié avec `body` et tags ; un brouillon renvoie 403 et un numéro inconnu 404, en JSON.
+- Réponses mises en forme par `PostResource` et `CategoryResource` : ni e-mail ni rôle des auteurs, dates ISO 8601.
+- Testée avec Postman et `curl.exe -H "Accept: application/json"`.
 
 ## Routes disponibles
 
@@ -45,6 +44,8 @@
 | DELETE  | `/admin/tags/{tag}`                 | `admin.tags.destroy`       | `TagController@destroy`            |
 | GET     | `/admin/utilisateurs`               | `admin.users.index`        | `UserController@index`             |
 | PATCH   | `/admin/utilisateurs/{user}/role`   | `admin.users.role`         | `UserController@updateRole`        |
+| GET     | `/api/posts`                        | `api.posts.index`          | `Api\PostController@index`         |
+| GET     | `/api/posts/{post}`                 | `api.posts.show`           | `Api\PostController@show`          |
 
 ### Session 08
 
@@ -75,6 +76,12 @@
 ![Page 403 « Réservé aux administrateurs. » pour un compte auteur sur /admin/tags](screenshots/s12-admin-interdit.png)
 
 ![Barre de navigation d'un compte auteur, sans les liens Catégories et Tags](screenshots/s12-menu-auteur.png)
+
+### Session 13
+
+![Postman : réponse JSON de GET /api/posts?per_page=2, avec data, links et meta](screenshots/s13-postman-liste.png)
+
+![Postman : réponse 422 de GET /api/posts?per_page=500, avec le message en français](screenshots/s13-postman-422.png)
 
 ## Comparaison avec le starter kit Livewire
 
